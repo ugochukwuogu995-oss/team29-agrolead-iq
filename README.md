@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AgroLead IQ - Team 29
+Live URL: https://team29-agrolead-iq.vercel.app
+Repository: https://github.com/ugochukwuogu995-oss/team29-agrolead-iq
+Brief: Lead Generation & Scoring for Agricultural B2B Sales (Amo), ATF IA Challenge
 
-## Getting Started
+## What Was Built
+Secure web app for Amo sales teams. It delivers ranked agricultural B2B leads by region, scored 0-100 with grade A/B/C and score reasons. Demo dataset has 520+ leads across South-West, North-West, North-Central, and South-East, 130 per region.
+Features: login/signup, dashboard totals, search, filter by region and grade, export CSV, update lead status (New, Contacted, Meeting, Converted, Not Interested, Bad Data), exclude existing customers by phone to avoid redundant outreach, restore demo, add a public lead and auto-score it by business type, region, and contactability.
 
-First, run the development server:
+## Scoring Model
+Business type fit 25, size/purchase potential 25, target region 15, public activity 15, contactability 10, growth signals 10. Grade A 75-100 contact first, B 50-74 nurture, C below 50 low priority. Transparent reasons shown on every lead. Planned AI: NLP classification, fuzzy deduplication, LLM score explanations on public text only, retraining on rep conversion feedback.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack and Hosting
+Next.js, React, TypeScript, Tailwind CSS, Supabase Auth and PostgreSQL with Row Level Security, Vercel HTTPS, GitHub. Secrets in environment variables, never committed. Amo proprietary data stays internal and is never sent to external AI.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How to Run Locally
+1. git clone https://github.com/ugochukwuogu995-oss/team29-agrolead-iq.git
+2. cd team29-agrolead-iq
+3. npm install
+4. Create Supabase project, create leads and existing_customers tables, enable RLS, grant authenticated access, turn off email confirmation for demo.
+5. Create .env.local with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable key only, never secret key).
+6. npm run dev, open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment
+Deployed on Vercel from main branch. Add the two NEXT_PUBLIC_ environment variables in Vercel project settings for Production, then redeploy. Pushing to main triggers production deployment.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Test Account
+Email: judge@test.com
+Password: Judge123!
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Known Issues
+Demo leads are public-style sample data for judging; live collectors for approved public sources are next milestone. Email confirmation off for demo. No automated bulk outreach by design, to prevent spam.

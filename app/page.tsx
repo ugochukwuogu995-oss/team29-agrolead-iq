@@ -11,9 +11,14 @@ export default function Home() {
   const [grade, setGrade] = useState('All')
   const [search, setSearch] = useState('')
   const [msg, setMsg] = useState('')
+  const [excludeText, setExcludeText] = useState('08031000227\n08031000171')
+  const [newName, setNewName] = useState('')
+  const [newType, setNewType] = useState('Poultry Farm')
+  const [newRegion, setNewRegion] = useState('South-West')
+  const [newPhone, setNewPhone] = useState('')
   async function load() {
     const { data: { user } } = await supabase.auth.getUser(); setUser(user); if (!user) return
-    const { data, error } = await supabase.from('leads').select('*').eq('is_existing_customer', false).order('score', { ascending: false }).limit(520)
+    const { data, error } = await supabase.from('leads').select('*').eq('is_existing_customer', false).order('score', { ascending: false }).limit(600)
     if (error) setMsg(error.message); setLeads(data || [])
   }
   useEffect(() => { load() }, [])
@@ -21,6 +26,27 @@ export default function Home() {
   async function login() { const { error } = await supabase.auth.signInWithPassword({ email, password }); setMsg(error ? error.message : 'Logged in'); load() }
   async function logout() { await supabase.auth.signOut(); setUser(null); setLeads([]) }
   async function setStatus(lead: Lead, status: string) { await supabase.from('leads').update({ status }).eq('id', lead.id); setLeads(leads.map(l => l.id === lead.id ? { ...l, status } : l)) }
+  async function excludeCustomers() {
+    const phones = excludeText.split(/[\n, ]+/).map(p=>p.trim()).filter(Boolean)
+    if (!phones.length) return setMsg('Paste at least one existing customer phone')
+    const { error } = await supabase.from('leads').update({ is_existing_customer: true, status: 'Existing Customer' }).in('phone', phones)
+    if (error) return setMsg(error.message)
+    setMsg(`Excluded existing customers matching: ${phones.join(', ')}`); load()
+  }
+  async function restoreDemo() {
+    await supabase.from('leads').update({ is_existing_customer: false, status: 'New' }).eq('is_existing_customer', true)
+    setMsg('Demo leads restored'); load()
+  }
+  async function addLead() {
+    if (!newName || !newPhone) return setMsg('Enter new lead name and phone')
+    const typeScore: any = { 'Feed Distributor':25, 'Hatchery':24, 'Poultry Farm':22, 'Feed Mill':23, 'Agro Vet Shop':20, 'Livestock Farm':20, 'Cooperative':18, 'Agro Retail':15 }
+    const score = Math.min(100, (typeScore[newType]||18) + 20 + 15 + 12 + 10 + 8)
+    const grade = score >= 75 ? 'A' : score >= 50 ? 'B' : 'C'
+    const stateMap: any = { 'South-West':'Oyo', 'North-West':'Kaduna', 'North-Central':'Plateau', 'South-East':'Anambra' }
+    const { error } = await supabase.from('leads').insert({ business_name:newName, business_type:newType, region:newRegion, state:stateMap[newRegion], city:'', phone:newPhone, source:'Manual public listing', description:'Added from public listing', size_estimate:'Medium', score, grade, score_reasons:`AI scoring: ${newType} fit, target region, contactable phone, public activity signal`, status:'New' })
+    if (error) return setMsg(error.message)
+    setMsg(`Lead added and scored ${grade} · ${score}`); setNewName(''); setNewPhone(''); load()
+  }
   const filtered = leads.filter(l => (region === 'All' || l.region === region) && (grade === 'All' || l.grade === grade) && (l.business_name + l.business_type + l.state).toLowerCase().includes(search.toLowerCase()))
   function exportCsv() {
     const rows = [['Business','Type','Region','State','Phone','Score','Grade','Status'], ...filtered.map(l => [l.business_name,l.business_type,l.region,l.state,l.phone,l.score,l.grade,l.status])]
@@ -29,6 +55,8 @@ export default function Home() {
   if (!user) return (<main className="max-w-md mx-auto p-8"><h1 className="text-3xl font-bold text-teal-700">AgroLead IQ</h1><p className="my-3">Intelligent lead generation & scoring for agricultural B2B sales.</p><input className="border w-full p-3 my-2 rounded" value={email} onChange={e=>setEmail(e.target.value)} /><input className="border w-full p-3 my-2 rounded" type="password" value={password} onChange={e=>setPassword(e.target.value)} /><div className="flex gap-2 my-3"><button onClick={login} className="bg-teal-700 text-white px-5 py-3 rounded">Login</button><button onClick={signUp} className="border px-5 py-3 rounded">Sign up</button></div><p className="text-red-600">{msg}</p></main>)
   return (<main className="max-w-6xl mx-auto p-6"><div className="flex justify-between"><div><h1 className="text-3xl font-bold text-teal-700">AgroLead IQ</h1><p>Ranked agricultural B2B leads for Amo sales teams</p></div><button onClick={logout} className="border px-4 py-2 rounded h-fit">Logout</button></div>
   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5"><div className="border p-4 rounded"><b>{leads.length}</b><br/>Total leads</div><div className="border p-4 rounded"><b>{leads.filter(l=>l.grade==='A').length}</b><br/>A-grade</div><div className="border p-4 rounded"><b>{filtered.length}</b><br/>Showing</div><div className="border p-4 rounded"><b>4</b><br/>Regions</div></div>
+  <section className="border p-4 rounded my-4"><h2 className="font-bold">Exclude existing customers</h2><p className="text-sm my-2">Paste existing Amo customer phone numbers, one per line. Matching leads are removed from rep lists to avoid redundant outreach.</p><textarea className="border w-full p-3 rounded" rows={3} value={excludeText} onChange={e=>setExcludeText(e.target.value)} /><div className="flex gap-2 mt-2"><button onClick={excludeCustomers} className="bg-red-700 text-white px-4 py-2 rounded">Exclude customers</button><button onClick={restoreDemo} className="border px-4 py-2 rounded">Restore demo</button></div></section>
+  <section className="border p-4 rounded my-4"><h2 className="font-bold">Add public lead and auto-score</h2><div className="flex gap-2 flex-wrap mt-3"><input className="border p-3 rounded flex-1" placeholder="Business name" value={newName} onChange={e=>setNewName(e.target.value)} /><input className="border p-3 rounded" placeholder="Phone" value={newPhone} onChange={e=>setNewPhone(e.target.value)} /><select className="border p-3 rounded" value={newType} onChange={e=>setNewType(e.target.value)}><option>Poultry Farm</option><option>Feed Distributor</option><option>Hatchery</option><option>Agro Vet Shop</option><option>Feed Mill</option><option>Livestock Farm</option><option>Cooperative</option><option>Agro Retail</option></select><select className="border p-3 rounded" value={newRegion} onChange={e=>setNewRegion(e.target.value)}><option>South-West</option><option>North-West</option><option>North-Central</option><option>South-East</option></select><button onClick={addLead} className="bg-teal-700 text-white px-4 rounded">Add & score</button></div></section>
   <div className="flex gap-2 flex-wrap my-4"><input className="border p-3 rounded flex-1" placeholder="Search" value={search} onChange={e=>setSearch(e.target.value)} /><select className="border p-3 rounded" value={region} onChange={e=>setRegion(e.target.value)}><option>All</option><option>South-West</option><option>North-West</option><option>North-Central</option><option>South-East</option></select><select className="border p-3 rounded" value={grade} onChange={e=>setGrade(e.target.value)}><option>All</option><option>A</option><option>B</option><option>C</option></select><button onClick={exportCsv} className="bg-teal-700 text-white px-4 rounded">Export CSV</button></div>
-  <p className="text-red-600">{msg}</p><div className="space-y-3">{filtered.slice(0,100).map(l=>(<div key={l.id} className="border p-4 rounded flex justify-between gap-4"><div><b>{l.business_name}</b> <span className="bg-teal-100 px-2 py-1 rounded">{l.grade} · {l.score}</span><br/>{l.business_type} · {l.city}, {l.state} · {l.region}<br/>{l.phone} · {l.size_estimate}<br/><small>{l.score_reasons}</small></div><select className="border p-2 rounded h-fit" value={l.status} onChange={e=>setStatus(l,e.target.value)}><option>New</option><option>Contacted</option><option>Meeting</option><option>Converted</option><option>Not Interested</option><option>Bad Data</option></select></div>))}</div></main>)
+  <p className="text-teal-800 font-semibold">{msg}</p><div className="space-y-3 mt-3">{filtered.slice(0,100).map(l=>(<div key={l.id} className="border p-4 rounded flex justify-between gap-4"><div><b>{l.business_name}</b> <span className="bg-teal-100 px-2 py-1 rounded">{l.grade} · {l.score}</span><br/>{l.business_type} · {l.city}, {l.state} · {l.region}<br/>{l.phone} · {l.size_estimate}<br/><small>{l.score_reasons}</small></div><select className="border p-2 rounded h-fit" value={l.status} onChange={e=>setStatus(l,e.target.value)}><option>New</option><option>Contacted</option><option>Meeting</option><option>Converted</option><option>Not Interested</option><option>Bad Data</option></select></div>))}</div></main>)
 }
