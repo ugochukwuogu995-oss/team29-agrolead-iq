@@ -4,7 +4,7 @@ Repository: https://github.com/ugochukwuogu995-oss/team29-agrolead-iq
 Brief: Lead Generation & Scoring for Agricultural B2B Sales (Amo), ATF IA Challenge
 
 ## What Was Built
-Secure web app for Amo sales teams. It delivers ranked agricultural B2B leads by region, scored 0-100 with grade A/B/C and score reasons. Demo dataset has 520+ leads across South-West, North-West, North-Central, and South-East, 130 per region.
+Secure web app for Amo sales teams. It delivers ranked agricultural B2B leads by region, scored 0-100 with grade A/B/C and score reasons. 568 total leads, including 47 real public leads imported with live phone numbers across 4 regions, plus demo leads for scale. across South-West, North-West, North-Central, and South-East, 130 per region.
 Features: login/signup, dashboard totals, search, filter by region and grade, export CSV, update lead status (New, Contacted, Meeting, Converted, Not Interested, Bad Data), exclude existing customers by phone to avoid redundant outreach, restore demo, add a public lead and auto-score it by business type, region, and contactability.
 
 ## Scoring Model
